@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { vereisOntgrendeldeGebruikerApi } from "@/lib/auth";
@@ -58,15 +59,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Je kunt beheerrechten niet van je eigen rol afhalen" }, { status: 400 });
   }
 
-  const data = { ...permissies, ...(nieuweNaam ? { naam: nieuweNaam } : {}) };
+  const data: Prisma.RolUpdateInput = { ...permissies };
+  if (nieuweNaam) data.naam = nieuweNaam;
   const bijgewerkt = await prisma.rol.update({
     where: { id },
     data,
     include: { _count: { select: { gebruikers: true } } },
   });
-  const wijzigingen = Object.keys(data)
-    .map((k) => `${k}: ${String((voor as Record<string, unknown>)[k])} → ${String(data[k])}`)
-    .join(", ");
+  const voorWaarden = voor as unknown as Record<string, unknown>;
+  const wijzigingen = [
+    ...Object.entries(permissies).map(([k, v]) => `${k}: ${String(voorWaarden[k])} → ${String(v)}`),
+    ...(nieuweNaam ? [`naam: ${voor.naam} → ${nieuweNaam}`] : []),
+  ].join(", ");
   await logActiviteit(gebruiker, "Rol", `Rol "${bijgewerkt.naam}" aangepast (${wijzigingen || "geen wijzigingen"})`);
   return NextResponse.json({ rol: bijgewerkt });
 }

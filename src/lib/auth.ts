@@ -18,7 +18,7 @@ function secret() {
   if (s && s.length >= 16) return s;
   // Zonder (goede) geheime sleutel zou iedereen zelf een geldige inlog kunnen
   // maken. In productie weigert de app dan liever te werken.
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
     throw new Error("SESSION_SECRET ontbreekt of is korter dan 16 tekens — zet een lange willekeurige waarde in de omgevingsvariabelen.");
   }
   return "dev-only-onveilige-fallback-sleutel";

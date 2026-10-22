@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   try {
     const result = await prisma.$transaction(async (tx) => {
       const bestaand = await tx.uitslagLog.findUnique({ where: { transactionId } });
-      if (bestaand) return { herhaling: true };
+      if (bestaand) return { herhaling: true as const };
 
       const box = await tx.box.findUnique({ where: { boxId: boxIdGetal } });
       if (!box) throw new GebruikersFout("Box niet gevonden");
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      return { herhaling: false, boxId: box.boxId, aantalUit };
+      return { herhaling: false as const, boxId: box.boxId, aantalUit };
     });
 
     if (!result.herhaling) {

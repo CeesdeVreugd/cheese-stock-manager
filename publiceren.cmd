@@ -15,7 +15,7 @@ REM Dit script kopieert alles wat naast het script staat.
 setlocal
 
 set "DOEL=C:\1 Automatiserings projecten\VanBeekDeVreugdKaas\Cheesstockmanager\cheese-stock-manager"
-set "OMSCHRIJVING=Beveiligingsronde: begrenzing inloggen, invoercontrole, beveiligingskoppen, container-hardening."
+set "OMSCHRIJVING=Herstel build-fout beveiligingsronde (V57): typering rollen/uitslag, build zonder SESSION_SECRET."
 
 REM ---- Veiligheidscontrole: staat dit script echt in de uitgepakte app-map? ----
 REM Zonder deze controle zou een zip die per ongeluk in bijvoorbeeld Downloads

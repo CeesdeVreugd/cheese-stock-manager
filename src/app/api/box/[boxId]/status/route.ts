@@ -11,7 +11,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ box
 
   const { boxId: raw } = await params;
   const boxId = Number(raw);
-  if (!Number.isInteger(boxId) || boxId <= 0) return NextResponse.json({ error: "Ongeldig BoxID" }, { status: 400 });
+  if (!/^[0-9]{1,9}$/.test(raw) || !Number.isInteger(boxId) || boxId <= 0) return NextResponse.json({ error: "Ongeldig BoxID" }, { status: 400 });
 
   const [box, inslag, uitslagen] = await Promise.all([
     prisma.box.findUnique({ where: { boxId } }),

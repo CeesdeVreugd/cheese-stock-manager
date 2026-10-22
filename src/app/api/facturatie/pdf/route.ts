@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { vereisOntgrendeldeGebruikerApi } from "@/lib/auth";
 import { huidigeGeneratieDatum } from "@/lib/facturatie";
 import { logActiviteit } from "@/lib/audit";
+import { weekParam as leesWeek } from "@/lib/valideer";
 import { maakFacturatiePdf } from "@/lib/facturatie-pdf";
 
 // ?weergave=1 -> voor de ingebouwde PDF-viewer: inline, niet als download gelogd.
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   const weekParam = req.nextUrl.searchParams.get("week");
   const weergave = req.nextUrl.searchParams.get("weergave") === "1";
-  const generatieDatum = weekParam ? new Date(weekParam) : huidigeGeneratieDatum();
+  const generatieDatum = leesWeek(weekParam) ?? huidigeGeneratieDatum();
   const { bytes, label } = await maakFacturatiePdf(generatieDatum);
 
   if (!weergave) {

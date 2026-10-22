@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { vereisOntgrendeldeGebruikerApi } from "@/lib/auth";
+import { logActiviteit } from "@/lib/audit";
+import { tekst } from "@/lib/valideer";
 
 const GELDIGE_SOORTEN = ["productafkomst", "proces", "model", "klant"] as const;
 type Soort = (typeof GELDIGE_SOORTEN)[number];
@@ -33,19 +35,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Alleen een beheerder kan validatielijsten aanpassen" }, { status: 403 });
   }
 
-  const { soort, naam } = await req.json();
+  let body: { soort?: unknown; naam?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Ongeldig verzoek" }, { status: 400 });
+  }
+  const soort = typeof body.soort === "string" ? body.soort : null;
   if (!isGeldigSoort(soort)) {
     return NextResponse.json({ error: "Ongeldig 'soort'" }, { status: 400 });
   }
-  if (!naam || typeof naam !== "string" || naam.trim().length === 0) {
+  const naam = tekst(body.naam, 100);
+  if (!naam) {
     return NextResponse.json({ error: "Naam is verplicht" }, { status: 400 });
   }
 
   const item = await prisma.validatieItem.upsert({
-    where: { soort_naam: { soort, naam: naam.trim() } },
+    where: { soort_naam: { soort, naam } },
     update: { actief: true },
-    create: { soort, naam: naam.trim() },
+    create: { soort, naam },
   });
+  await logActiviteit(gebruiker, "Validatielijst", `${soort}: "${naam}" toegevoegd`);
 
   return NextResponse.json({ item });
 }

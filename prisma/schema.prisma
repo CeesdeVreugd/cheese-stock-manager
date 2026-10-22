@@ -79,6 +79,7 @@ model LoginCode {
   codeHash    String
   verlooptOp  DateTime
   gebruikt    Boolean  @default(false)
+  pogingen    Int      @default(0) // aantal foute pogingen; na 5 vervalt de code
   createdAt   DateTime @default(now())
 }
 
@@ -90,6 +91,7 @@ model DevicePincode {
   deviceId       String
   pincodeHash    String
   sessieVerlooptOp DateTime
+  mislukt        Int      @default(0) // foute pincodes achter elkaar; na 5 vervalt de pincode
   createdAt      DateTime @default(now())
 
   @@unique([gebruikerId, deviceId])

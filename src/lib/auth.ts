@@ -14,14 +14,37 @@ const DEVICE_COOKIE = "csm_device";
 // 2 weken, zie ontwerpdocument §4.3) en komt uit lib/instellingen.ts.
 
 function secret() {
-  return process.env.SESSION_SECRET || "dev-only-onveilige-fallback-sleutel";
+  const s = process.env.SESSION_SECRET;
+  if (s && s.length >= 16) return s;
+  // Zonder (goede) geheime sleutel zou iedereen zelf een geldige inlog kunnen
+  // maken. In productie weigert de app dan liever te werken.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET ontbreekt of is korter dan 16 tekens — zet een lange willekeurige waarde in de omgevingsvariabelen.");
+  }
+  return "dev-only-onveilige-fallback-sleutel";
+}
+
+/** Vergelijkt twee tekenreeksen zonder dat de rekentijd verraadt hoeveel tekens klopten. */
+export function gelijk(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
 export function generateSixDigitCode(): string {
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
+// Inlogcodes en pincodes worden met een geheime sleutel (HMAC) opgeslagen:
+// wie alleen de database in handen krijgt kan een 4-6-cijferige code dan niet
+// simpelweg terugrekenen.
 export function hashValue(value: string): string {
+  return crypto.createHmac("sha256", "csm-code:" + secret()).update(value).digest("hex");
+}
+
+// Oude (ongezouten) hash van vóór deze versie; alleen nog om bestaande
+// pincodes te herkennen en bij de eerstvolgende juiste invoer om te zetten.
+export function legacyHash(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
@@ -43,8 +66,9 @@ export function verifySessionToken(token: string | undefined): string | null {
   const [gebruikerId, verlooptOpStr, handtekening] = token.split(".");
   if (!gebruikerId || !verlooptOpStr || !handtekening) return null;
   const payload = `${gebruikerId}.${verlooptOpStr}`;
-  if (sign(payload) !== handtekening) return null;
-  if (Date.now() > Number(verlooptOpStr)) return null;
+  if (!gelijk(sign(payload), handtekening)) return null;
+  const verlooptOp = Number(verlooptOpStr);
+  if (!Number.isFinite(verlooptOp) || Date.now() > verlooptOp) return null;
   return gebruikerId;
 }
 
@@ -176,6 +200,10 @@ async function verstuurEmail(email: string, onderwerp: string, tekst: string, de
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
+    // In productie nooit een inlogcode in de logboeken zetten: dan moet mail goed ingesteld zijn.
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Geen e-mailservice ingesteld (Microsoft Graph of Resend) — mail niet verstuurd.");
+    }
     console.log(`\n[DEV] ${devLabel} voor ${email}:\n${tekst}\n`);
     return;
   }

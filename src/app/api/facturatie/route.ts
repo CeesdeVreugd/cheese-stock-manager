@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { vereisOntgrendeldeGebruikerApi } from "@/lib/auth";
+import { weekParam as leesWeek } from "@/lib/valideer";
 import { getFacturatieOverzicht, huidigeGeneratieDatum, weekLabel } from "@/lib/facturatie";
 
 export async function GET(req: NextRequest) {
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
   if (!gebruiker.rol.canFacturatie) return NextResponse.json({ error: "Geen rechten voor facturatie" }, { status: 403 });
 
   const weekParam = req.nextUrl.searchParams.get("week");
-  const generatieDatum = weekParam ? new Date(weekParam) : huidigeGeneratieDatum();
+  const generatieDatum = leesWeek(weekParam) ?? huidigeGeneratieDatum();
 
   const overzicht = await getFacturatieOverzicht(generatieDatum);
   const label = weekLabel(overzicht.periode);

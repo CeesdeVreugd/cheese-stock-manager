@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   await prisma.devicePincode.upsert({
     where: { gebruikerId_deviceId: { gebruikerId, deviceId } },
-    update: { pincodeHash: hashValue(pincode), sessieVerlooptOp },
+    update: { pincodeHash: hashValue(pincode), sessieVerlooptOp, mislukt: 0 },
     create: { gebruikerId, deviceId, pincodeHash: hashValue(pincode), sessieVerlooptOp },
   });
 

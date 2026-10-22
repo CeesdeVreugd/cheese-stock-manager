@@ -123,3 +123,11 @@ Zet in Portainer, bij de omgevingsvariabelen van de stack: `VAPID_PUBLIC_KEY`, `
 
 ## Inlogduur
 Beheer → Instellingen: hoe lang een inlog geldig blijft (1 uur t/m 365 dagen, standaard 14 dagen). De pincode van een toestel blijft bewaard; na opnieuw inloggen met e-mailcode hoeft geen nieuwe pincode gekozen te worden.
+
+## Beveiliging (sinds V57)
+
+- **SESSION_SECRET is verplicht** (minstens 16 tekens, liefst 32+: `openssl rand -hex 32`). Ontbreekt hij, dan weigert de app in productie te werken. Een nieuwe waarde zet iedereen eenmalig uit; ze loggen daarna opnieuw in.
+- **Foute inlogcodes en pincodes:** een inlogcode vervalt na 5 foute pogingen, een pincode na 5 foute pogingen (daarna weer inloggen met e-mail). Daarnaast geldt per bezoeker een begrenzing op het aantal verzoeken.
+- **PDF mailen:** alleen naar je eigen adres, een app-gebruiker of een adres bij `beekvreugdkaas.nl`. Extra domeinen: variabele `MAIL_TOEGESTANE_DOMEINEN` (komma-gescheiden).
+- **Beveiligingskoppen:** de strikte regels staan aan. De inhoudsregels (CSP) staan eerst in "Report-Only": zie je in de browserconsole (F12) meldingen "Content-Security-Policy-Report-Only", stuur ze dan door; zijn er geen, dan kunnen ze strikt worden gezet.
+- **Database:** de container past het schema niet meer stilletjes met gegevensverlies aan (`--accept-data-loss` is weg).

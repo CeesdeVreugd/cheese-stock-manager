@@ -39,7 +39,7 @@ export default function PdfViewer({ week, terugHref, titel, periode, bestandsnaa
 
         const pdfjs = await import(/* webpackIgnore: true */ PDFJS_URL);
         pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-        const doc = await pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false }).promise;
         if (weg) return;
 
         const el = container.current;

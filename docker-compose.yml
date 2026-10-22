@@ -20,9 +20,19 @@ services:
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
       VAPID_SUBJECT: ${VAPID_SUBJECT}
+      # Extra domeinen waarheen een facturatie-PDF gemaild mag worden (komma-gescheiden);
+      # beekvreugdkaas.nl en adressen van app-gebruikers zijn altijd toegestaan.
+      MAIL_TOEGESTANE_DOMEINEN: ${MAIL_TOEGESTANE_DOMEINEN:-}
     depends_on:
       postgres:
         condition: service_healthy
+    # Extra beperkingen voor de container: geen extra rechten of
+    # systeembevoegdheden, en een bovengrens aan het aantal processen.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 300
     networks:
       - intern
       - npm_default
@@ -44,6 +54,8 @@ services:
       - postgres-data:/var/lib/postgresql/data
     networks:
       - intern
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cheesestock"]
       interval: 5s

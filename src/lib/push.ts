@@ -1,6 +1,7 @@
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
 import { vapidPublicKey, vapidPrivateKey } from "@/lib/push-config";
+import { isToegestanePushEndpoint } from "@/lib/valideer";
 
 let geconfigureerd = false;
 let configuratieOntbreekt = false;
@@ -61,6 +62,12 @@ export async function stuurPushNaarRecht(
 
     await Promise.all(
       subscripties.map(async (sub) => {
+        // Alleen naar de push-diensten van de browsers sturen; een oud of
+        // onverwacht adres wordt niet gebeld maar opgeruimd.
+        if (!isToegestanePushEndpoint(sub.endpoint)) {
+          await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+          return;
+        }
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },

@@ -9,15 +9,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!gebruiker.rol.canReserveren) return NextResponse.json({ error: "Geen rechten voor afroep" }, { status: 403 });
 
   const { id } = await params;
-  const { status } = await req.json();
-  if (!["open", "uitgevoerd", "geannuleerd"].includes(status)) {
+  let body: { status?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Ongeldig verzoek" }, { status: 400 });
+  }
+  const status = body.status;
+  if (typeof status !== "string" || !["open", "uitgevoerd", "geannuleerd"].includes(status)) {
     return NextResponse.json({ error: "Ongeldige status" }, { status: 400 });
   }
+
+  const bestaat = await prisma.afroep.findUnique({ where: { id }, select: { id: true } });
+  if (!bestaat) return NextResponse.json({ error: "Afroep niet gevonden" }, { status: 404 });
 
   const bijgewerkt = await prisma.afroep.update({
     where: { id },
     data: {
-      status,
+      status: status as "open" | "uitgevoerd" | "geannuleerd",
       afgehandeldDoorId: status === "open" ? null : gebruiker.id,
       afgehandeldOp: status === "open" ? null : new Date(),
     },

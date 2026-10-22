@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { vereisOntgrendeldeGebruikerApi } from "@/lib/auth";
+import { logActiviteit } from "@/lib/audit";
+import { tekst } from "@/lib/valideer";
 
 const PERMISSIE_VELDEN = ["canInslag", "canUitslag", "canVoorraad", "canFacturatie", "canReserveren", "canBeheer", "canActiviteiten", "ontvangtAfroepMeldingen"] as const;
 
@@ -33,21 +35,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Alleen een beheerder kan rollen aanmaken" }, { status: 403 });
   }
 
-  const body = await req.json();
-  const { naam } = body;
-  if (!naam || typeof naam !== "string" || naam.trim().length === 0) {
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Ongeldig verzoek" }, { status: 400 });
+  }
+  const naam = tekst(body.naam, 60);
+  if (!naam) {
     return NextResponse.json({ error: "Naam is verplicht" }, { status: 400 });
   }
 
-  const bestaat = await prisma.rol.findUnique({ where: { naam: naam.trim() } });
+  const bestaat = await prisma.rol.findUnique({ where: { naam } });
   if (bestaat) {
     return NextResponse.json({ error: "Er bestaat al een rol met deze naam" }, { status: 409 });
   }
 
   const nieuw = await prisma.rol.create({
-    data: { naam: naam.trim(), ...pakPermissies(body) },
+    data: { naam, ...pakPermissies(body) },
     include: { _count: { select: { gebruikers: true } } },
   });
 
+  await logActiviteit(gebruiker, "Rol", `Rol "${nieuw.naam}" aangemaakt`);
   return NextResponse.json({ rol: nieuw });
 }

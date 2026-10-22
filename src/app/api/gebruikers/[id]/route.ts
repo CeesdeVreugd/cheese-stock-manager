@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { vereisOntgrendeldeGebruikerApi, sendUitnodiging } from "@/lib/auth";
 import { logActiviteit } from "@/lib/audit";
+import { tekst, emailAdres } from "@/lib/valideer";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const gebruiker = await vereisOntgrendeldeGebruikerApi();
@@ -11,7 +12,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
-  const { status, rolId, resetPincode, stuurUitnodiging, naam, email } = await req.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Ongeldig verzoek" }, { status: 400 });
+  }
+  const { status, rolId, resetPincode, stuurUitnodiging } = body as { status?: string; rolId?: string; resetPincode?: unknown; stuurUitnodiging?: unknown };
+  const naam = body.naam;
+  const email = body.email;
 
   const data: { status?: "actief" | "geblokkeerd"; rolId?: string; naam?: string; email?: string } = {};
 
@@ -21,15 +30,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   if (naam !== undefined) {
-    if (typeof naam !== "string" || naam.trim().length === 0) {
+    const schoneNaam = tekst(naam, 100);
+    if (!schoneNaam) {
       return NextResponse.json({ error: "Naam is verplicht" }, { status: 400 });
     }
-    data.naam = naam.trim();
+    data.naam = schoneNaam;
   }
 
   if (email !== undefined) {
-    const nieuwEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nieuwEmail)) {
+    const nieuwEmail = emailAdres(email);
+    if (!nieuwEmail) {
       return NextResponse.json({ error: "Geldig e-mailadres is verplicht" }, { status: 400 });
     }
     if (nieuwEmail !== voor.email) {
@@ -47,17 +57,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   if (status !== undefined) {
-    if (!["actief", "geblokkeerd"].includes(status)) {
+    if (typeof status !== "string" || !["actief", "geblokkeerd"].includes(status)) {
       return NextResponse.json({ error: "Ongeldige status" }, { status: 400 });
     }
     if (id === gebruiker.id && status === "geblokkeerd") {
       return NextResponse.json({ error: "Je kunt jezelf niet blokkeren" }, { status: 400 });
     }
-    data.status = status;
+    data.status = status as "actief" | "geblokkeerd";
   }
 
   if (rolId !== undefined) {
-    const rolBestaat = await prisma.rol.findUnique({ where: { id: rolId } });
+    const rolBestaat = typeof rolId === "string" ? await prisma.rol.findUnique({ where: { id: rolId } }) : null;
     if (!rolBestaat) {
       return NextResponse.json({ error: "Ongeldige rol" }, { status: 400 });
     }
@@ -67,7 +77,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (id === gebruiker.id) {
       return NextResponse.json({ error: "Je kunt je eigen rol niet aanpassen" }, { status: 400 });
     }
-    data.rolId = rolId;
+    data.rolId = rolId as string;
   }
 
   let bijgewerkt;
@@ -78,6 +88,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "Er bestaat al een gebruiker met dit e-mailadres" }, { status: 409 });
     }
     throw err;
+  }
+
+  // Geblokkeerd, ander e-mailadres of andere rol: openstaande inlogcodes en
+  // pincodes van deze gebruiker meteen intrekken.
+  if (data.status === "geblokkeerd" || data.email !== undefined) {
+    await prisma.loginCode.deleteMany({ where: { gebruikerId: id } });
+    await prisma.devicePincode.deleteMany({ where: { gebruikerId: id } });
   }
 
   if (data.naam !== undefined && data.naam !== voor.naam) {
@@ -108,7 +125,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   let uitnodigingFout: string | null = null;
   if (stuurUitnodiging === true) {
     try {
-      await sendUitnodiging(bijgewerkt.email, bijgewerkt.naam, req.nextUrl.origin);
+      await sendUitnodiging(bijgewerkt.email, bijgewerkt.naam);
       uitnodigingVerstuurd = true;
       await logActiviteit(gebruiker, "Gebruiker", `Uitnodigingsmail (opnieuw) verstuurd naar ${bijgewerkt.email}`);
     } catch (err: any) {

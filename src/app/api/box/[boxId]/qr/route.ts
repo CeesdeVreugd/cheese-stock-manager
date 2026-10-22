@@ -10,12 +10,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ boxI
   if (!gebruiker) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { boxId } = await params;
+  if (!/^[0-9]{1,9}$/.test(boxId)) return NextResponse.json({ error: "Ongeldig BoxID" }, { status: 400 });
   const png = await QRCode.toBuffer(boxId, { type: "png", margin: 1, width: 320 });
 
   return new NextResponse(new Uint8Array(png), {
     headers: {
       "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "private, max-age=86400",
     },
   });
 }

@@ -22,7 +22,7 @@ export default function OntgrendelForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.error === "GEEN_SESSIE" || data.error === "GEEN_TOESTEL" || data.error === "GEEN_PINCODE" || data.error === "VERLOPEN") {
+        if (data.error === "GEEN_SESSIE" || data.error === "GEEN_TOESTEL" || data.error === "GEEN_PINCODE" || data.error === "VERLOPEN" || data.error === "GEBLOKKEERD") {
           router.push("/login");
           return;
         }

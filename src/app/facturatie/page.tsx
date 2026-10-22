@@ -2,6 +2,7 @@ import TerugKnop from "@/components/terug-knop";
 import Link from "next/link";
 import { vereisOntgrendeldeGebruiker } from "@/lib/auth";
 import { getFacturatieOverzicht, huidigeGeneratieDatum, weekLabel } from "@/lib/facturatie";
+import { weekParam as leesWeek } from "@/lib/valideer";
 import OntgrendelGate from "@/components/ontgrendel-gate";
 import GeenToegang from "@/components/geen-toegang";
 import { fmtGetal } from "@/lib/format";
@@ -17,7 +18,7 @@ export default async function FacturatiePage({
   if (!gebruiker.rol.canFacturatie) return <GeenToegang />;
 
   const { week } = await searchParams;
-  const generatieDatum = week ? new Date(week) : huidigeGeneratieDatum();
+  const generatieDatum = leesWeek(week) ?? huidigeGeneratieDatum();
   const overzicht = await getFacturatieOverzicht(generatieDatum);
   const label = weekLabel(overzicht.periode);
 

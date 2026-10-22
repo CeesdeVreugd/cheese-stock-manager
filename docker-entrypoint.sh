@@ -5,8 +5,12 @@
 # standaardwaarden (zie prisma/seed.ts).
 set -e
 
+# Bewust ZONDER --accept-data-loss: zou een schemawijziging gegevens weggooien,
+# dan stopt de container met een foutmelding in plaats van stilletjes data te
+# wissen. Nieuwe (optionele) velden en tabellen gaan gewoon door.
+
 echo "Database bijwerken naar nieuwste schema..."
-npx prisma db push --accept-data-loss
+npx prisma db push
 
 echo "Standaardwaarden klaarzetten..."
 npm run db:seed

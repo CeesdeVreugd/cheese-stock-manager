@@ -33,7 +33,108 @@ type BoxStatus = {
 };
 type ScanUitkomst = { soort: "ok" | "laden" | "weg" | "onbekend"; boxId: number; status?: BoxStatus };
 
-export default function VoorraadLijst({ boxen, beschikbaarPerBox = {} }: { boxen: Box[]; beschikbaarPerBox?: Record<number, number> }) {
+function CorrectieDialoog({ box, onSluit }: { box: Box; onSluit: () => void }) {
+  const [kg, setKg] = useState(String(box.nettoGram / 1000).replace(".", ","));
+  const [reden, setReden] = useState("");
+  const [terugwerkend, setTerugwerkend] = useState<boolean | null>(null);
+  const [bezig, setBezig] = useState(false);
+  const [fout, setFout] = useState("");
+
+  async function opslaan() {
+    setFout("");
+    const nettoKg = Number(kg.includes(",") ? kg.replace(/\./g, "").replace(",", ".") : kg);
+    if (!Number.isFinite(nettoKg) || nettoKg <= 0) return setFout("Vul een geldig gewicht in (kg).");
+    if (terugwerkend === null) return setFout("Kies hoe de facturatie met deze correctie omgaat.");
+    setBezig(true);
+    try {
+      const res = await fetch(`/api/box/${box.boxId}/corrigeren`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nettoKg, reden, terugwerkend }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFout(data.error || "Corrigeren mislukt.");
+        setBezig(false);
+        return;
+      }
+      window.location.reload();
+    } catch {
+      setFout("Geen verbinding. Probeer opnieuw.");
+      setBezig(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40 p-3" onClick={onSluit}>
+      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <h2 className="font-serif text-lg font-semibold text-green">Gewicht corrigeren — Box #{box.boxId}</h2>
+        <p className="mt-1 text-xs text-inkSoft">
+          {box.partijcode} · {box.productafkomst} · {box.aantalKazen} stuks · nu {fmtGetal(box.nettoGram / 1000, 1)} kg
+        </p>
+
+        <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-inkSoft">Juiste netto gewicht (kg)</label>
+        <input
+          inputMode="decimal"
+          value={kg}
+          onChange={(e) => setKg(e.target.value)}
+          className="mt-1 w-full rounded-xl border-[1.5px] border-line px-3 py-2.5 text-base"
+        />
+
+        <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-inkSoft">Reden (optioneel)</label>
+        <input
+          value={reden}
+          onChange={(e) => setReden(e.target.value)}
+          maxLength={300}
+          placeholder="Bijv. verkeerd gewogen bij inslag"
+          className="mt-1 w-full rounded-xl border-[1.5px] border-line px-3 py-2.5 text-base"
+        />
+
+        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-inkSoft">Facturatie</p>
+        <label className={`mt-1 flex gap-2.5 rounded-xl border-[1.5px] p-3 text-sm ${terugwerkend === false ? "border-green bg-greenSoft" : "border-line"}`}>
+          <input type="radio" name="tw" checked={terugwerkend === false} onChange={() => setTerugwerkend(false)} className="mt-1" />
+          <span>
+            <b>Vanaf nu</b> — oude overzichten blijven zoals ze zijn. Het verschil komt als correctieregel in het overzicht van deze week en de opslag klopt vanaf morgen.
+          </span>
+        </label>
+        <label className={`mt-2 flex gap-2.5 rounded-xl border-[1.5px] p-3 text-sm ${terugwerkend === true ? "border-green bg-greenSoft" : "border-line"}`}>
+          <input type="radio" name="tw" checked={terugwerkend === true} onChange={() => setTerugwerkend(true)} className="mt-1" />
+          <span>
+            <b>Terugwerkend vanaf de inslag</b> — het overzicht van de inslagweek en de opslag erna worden anders als je ze opnieuw maakt. Al verstuurde PDF’s blijven wel zoals ze waren.
+          </span>
+        </label>
+
+        {fout && <p className="mt-3 text-sm font-semibold text-red-700">{fout}</p>}
+
+        <div className="mt-5 flex gap-2.5">
+          <button type="button" onClick={onSluit} className="flex-1 rounded-xl border-[1.5px] border-line py-3 text-sm font-semibold">
+            Annuleren
+          </button>
+          <button
+            type="button"
+            onClick={opslaan}
+            disabled={bezig}
+            className="flex-1 rounded-xl bg-green py-3 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {bezig ? "Bezig…" : "Opslaan"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function VoorraadLijst({
+  boxen,
+  beschikbaarPerBox = {},
+  kanCorrigeren = false,
+}: {
+  boxen: Box[];
+  beschikbaarPerBox?: Record<number, number>;
+  kanCorrigeren?: boolean;
+}) {
+  const [correctieBox, setCorrectieBox] = useState<Box | null>(null);
   const [zoek, setZoek] = useState("");
   const [productafkomstFilter, setProductafkomstFilter] = useState("");
   const [leeftijdVanaf, setLeeftijdVanaf] = useState("");
@@ -283,6 +384,11 @@ export default function VoorraadLijst({ boxen, beschikbaarPerBox = {} }: { boxen
                   <div className="font-medium">{fmtDatum(box.inslag)}</div>
                   <div className="font-medium">{fmtDatumTijd(new Date(box.laatsteMutatie))}</div>
                 </div>
+                {kanCorrigeren && (
+                  <button type="button" onClick={() => setCorrectieBox(box)} className="mt-2.5 text-xs font-semibold text-green underline">
+                    Gewicht corrigeren
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -339,6 +445,13 @@ export default function VoorraadLijst({ boxen, beschikbaarPerBox = {} }: { boxen
                   <td className="py-2.5 px-4 text-right font-semibold">{fmtGetal(box.nettoGram / 1000, 1)} kg</td>
                   <td className="py-2.5 px-4 whitespace-nowrap">{fmtDatum(box.inslag)}</td>
                   <td className="py-2.5 px-4 whitespace-nowrap text-inkSoft">{fmtDatumTijd(new Date(box.laatsteMutatie))}</td>
+                  {kanCorrigeren && (
+                    <td className="py-2.5 px-4 whitespace-nowrap">
+                      <button type="button" onClick={() => setCorrectieBox(box)} className="text-xs font-semibold text-green underline">
+                        Gewicht corrigeren
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -346,6 +459,7 @@ export default function VoorraadLijst({ boxen, beschikbaarPerBox = {} }: { boxen
         </table>
         </div>
       )}
+      {correctieBox && <CorrectieDialoog box={correctieBox} onSluit={() => setCorrectieBox(null)} />}
     </div>
   );
 }

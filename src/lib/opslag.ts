@@ -17,6 +17,8 @@ export type OpslagInslag = {
   model: string;
   nettoGram: number;
   inslagtijd: Date;
+  /** Gewichtscorrecties (gram erbij/eraf) die gelden vanaf `tijd`; terugwerkend = tijd 1970. */
+  correcties?: { tijd: Date; deltaGram: number }[];
 };
 
 export type OpslagUitslag = {
@@ -58,6 +60,7 @@ export function voorraadBijBegin(
   for (const box of inslag) {
     if (box.inslagtijd.getTime() >= t) continue;
     let rest = box.nettoGram;
+    for (const c of box.correcties ?? []) if (c.tijd.getTime() < t) rest += c.deltaGram;
     for (const u of perBox.get(box.boxId) ?? []) {
       if (u.uitslagtijd.getTime() < t) rest -= u.nettoGramUit;
     }

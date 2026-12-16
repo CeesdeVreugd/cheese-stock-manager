@@ -114,7 +114,7 @@ export async function maakFacturatiePdf(generatieDatum: Date) {
     const rows = overzicht.inslag.map((r) => [
       r.partijcode,
       r.productafkomst,
-      r.proces,
+      r.aantalKazen === 0 ? "Correctie gewicht" : r.proces,
       r.model,
       String(r.boxId),
       fmtDateTime(r.inslagtijd),
@@ -122,7 +122,7 @@ export async function maakFacturatiePdf(generatieDatum: Date) {
       String(r.aantalKazen),
       fmtKg(r.nettoGram / 1000),
     ]);
-    const totaal = [String(overzicht.inslag.length), "", "", "", "", "", "", "", fmtKg(overzicht.totalen.inslagKg)];
+    const totaal = [String(overzicht.inslag.filter((r) => r.aantalKazen > 0).length), "", "", "", "", "", "", "", fmtKg(overzicht.totalen.inslagKg)];
     tabel("Facturatie overzicht - inslag boerenkazen", headers, widths, rows, totaal);
   }
 

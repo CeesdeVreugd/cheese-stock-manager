@@ -60,11 +60,52 @@ function getIsoWeekNumber(date: Date) {
   return { week, year: d.getUTCFullYear() };
 }
 
+const VANAF_ALTIJD = new Date(0);
+
+type CorrectieRij = { id: string; boxId: number; deltaGram: number; terugwerkend: boolean; reden: string | null; tijd: Date };
+
+async function leesCorrecties(boxIds?: number[]): Promise<CorrectieRij[]> {
+  return prisma.boxCorrectie.findMany({
+    where: boxIds ? { boxId: { in: boxIds } } : undefined,
+    orderBy: { tijd: "asc" },
+    select: { id: true, boxId: true, deltaGram: true, terugwerkend: true, reden: true, tijd: true },
+  });
+}
+
+/**
+ * Inslagregels van de periode. Een terugwerkende gewichtscorrectie past het
+ * gewicht van de inslagregel zelf aan. Een correctie "vanaf nu" komt als eigen
+ * regel (verschil, mag negatief zijn) in de week waarin ze is gedaan.
+ */
 export async function getInslagRegels(start: Date, eind: Date) {
-  return prisma.inslagLog.findMany({
+  const regels = await prisma.inslagLog.findMany({
     where: { inslagtijd: { gte: start, lte: eind } },
     orderBy: { inslagtijd: "asc" },
   });
+  const correcties = await leesCorrecties();
+  if (correcties.length === 0) return regels;
+
+  const aangepast = regels.map((r) => {
+    const delta = correcties.filter((c) => c.terugwerkend && c.boxId === r.boxId).reduce((som, c) => som + c.deltaGram, 0);
+    return delta ? { ...r, nettoGram: r.nettoGram + delta } : r;
+  });
+
+  const extra: typeof regels = [];
+  for (const c of correcties) {
+    if (c.terugwerkend || c.tijd < start || c.tijd > eind) continue;
+    const basis = await prisma.inslagLog.findFirst({ where: { boxId: c.boxId }, orderBy: { inslagtijd: "asc" } });
+    if (!basis) continue;
+    extra.push({
+      ...basis,
+      id: `correctie-${c.id}`,
+      transactionId: `correctie-${c.id}`,
+      aantalKazen: 0,
+      nettoGram: c.deltaGram,
+      inslagtijd: c.tijd,
+      opmerking: `Correctie gewicht${c.reden ? `: ${c.reden}` : ""}`,
+    });
+  }
+  return [...aangepast, ...extra].sort((a, b) => a.inslagtijd.getTime() - b.inslagtijd.getTime());
 }
 
 export async function getUitslagRegels(start: Date, eind: Date, tarief: "standaard" | "geetiketteerd") {
@@ -94,7 +135,15 @@ export async function getOpslagRegels(dagStarts: Date[], eind: Date) {
       })
     : [];
 
-  return berekenOpslag(inslagLogs, uitslagLogs, dagStarts).map((r) => ({
+  const correcties = await leesCorrecties(boxIds);
+  const metCorrecties = inslagLogs.map((l) => ({
+    ...l,
+    correcties: correcties
+      .filter((c) => c.boxId === l.boxId)
+      .map((c) => ({ tijd: c.terugwerkend ? VANAF_ALTIJD : c.tijd, deltaGram: c.deltaGram })),
+  }));
+
+  return berekenOpslag(metCorrecties, uitslagLogs, dagStarts).map((r) => ({
     partijcode: r.partijcode,
     productafkomst: r.productafkomst,
     model: r.model,

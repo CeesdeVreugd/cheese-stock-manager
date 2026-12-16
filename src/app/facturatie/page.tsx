@@ -27,7 +27,7 @@ export default async function FacturatiePage({
   const isHuidigeWeek = generatieDatum.getTime() === huidigeGeneratieDatum().getTime();
 
   const tegels = [
-    { label: "Inslag", waarde: `${fmtGetal(overzicht.totalen.inslagKg, 1)} kg`, sub: `${overzicht.inslag.length} boxen` },
+    { label: "Inslag", waarde: `${fmtGetal(overzicht.totalen.inslagKg, 1)} kg`, sub: `${overzicht.inslag.filter((r) => r.aantalKazen > 0).length} boxen` },
     { label: "Opslag", waarde: fmtGetal(overzicht.totalen.opslagKgDagen, 1), sub: `kg-dagen · ${overzicht.opslag.length} partijen` },
     {
       label: "Uitslag standaard",

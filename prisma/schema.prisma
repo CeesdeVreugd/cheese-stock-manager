@@ -113,6 +113,27 @@ model Box {
   laatsteMutatie   DateTime @updatedAt
 }
 
+// Correctie van het gewicht van een box (bv. foutief gewogen bij inslag).
+// De inslagregel zelf blijft staan; de correctie wordt apart bewaard en door het
+// facturatieoverzicht meegerekend.
+//   terugwerkend = true : het gewicht geldt alsof het vanaf de inslag goed was
+//                         (ook vorige weken worden bij opnieuw maken anders).
+//   terugwerkend = false: het verschil telt vanaf het moment van corrigeren;
+//                         oude overzichten blijven ongewijzigd.
+model BoxCorrectie {
+  id             String   @id @default(uuid())
+  boxId          Int
+  nettoGramVoor  Int
+  nettoGramNa    Int
+  deltaGram      Int
+  terugwerkend   Boolean
+  reden          String?
+  gebruikerId    String?
+  tijd           DateTime @default(now())
+
+  @@index([boxId])
+}
+
 // Onveranderlijke transactiehistorie, zie §3.2 (transactionId = idempotency-sleutel)
 model InslagLog {
   id             String   @id @default(uuid())

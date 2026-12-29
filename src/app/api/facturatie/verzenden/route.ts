@@ -3,21 +3,9 @@ import { vereisOntgrendeldeGebruikerApi, sendFacturatieOverzicht } from "@/lib/a
 import { huidigeGeneratieDatum } from "@/lib/facturatie";
 import { logActiviteit } from "@/lib/audit";
 import { maakFacturatiePdf } from "@/lib/facturatie-pdf";
-import { prisma } from "@/lib/prisma";
+import { mailAdresToegestaan } from "@/lib/mail-toegestaan";
 import { teVeelVerzoeken } from "@/lib/ratelimit";
 import { emailAdres, weekParam } from "@/lib/valideer";
-
-// De PDF mag alleen naar: je eigen adres, een actieve gebruiker van de app, of
-// een adres bij een toegestaan domein (standaard beekvreugdkaas.nl; uit te
-// breiden met de omgevingsvariabele MAIL_TOEGESTANE_DOMEINEN, komma-gescheiden).
-// Zo kan niemand de bedrijfsmailbox gebruiken om willekeurige adressen te mailen.
-function toegestaneDomeinen(): string[] {
-  const extra = (process.env.MAIL_TOEGESTANE_DOMEINEN || "")
-    .split(",")
-    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
-    .filter(Boolean);
-  return ["beekvreugdkaas.nl", ...extra];
-}
 
 export async function POST(req: NextRequest) {
   const gebruiker = await vereisOntgrendeldeGebruikerApi();
@@ -40,12 +28,7 @@ export async function POST(req: NextRequest) {
   }
   const generatieDatum = weekParam(body.week) ?? huidigeGeneratieDatum();
 
-  const domein = email.split("@")[1];
-  let toegestaan = email === gebruiker.email.toLowerCase() || toegestaneDomeinen().includes(domein);
-  if (!toegestaan) {
-    toegestaan = !!(await prisma.gebruiker.findFirst({ where: { email, status: "actief" }, select: { id: true } }));
-  }
-  if (!toegestaan) {
+  if (!(await mailAdresToegestaan(email, gebruiker.email))) {
     return NextResponse.json(
       { error: "Dit e-mailadres is niet toegestaan. Gebruik je eigen adres, het adres van een collega of een @beekvreugdkaas.nl-adres." },
       { status: 400 }

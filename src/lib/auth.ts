@@ -298,3 +298,26 @@ export async function sendFacturatieOverzicht(email: string, afzenderNaam: strin
   ];
   await verstuurEmail(email, onderwerp, bouwMailTekst(inhoud), "Facturatieoverzicht", bouwMailHtml(inhoud), bijlagen);
 }
+
+export async function sendVoorraadExcel(email: string, afzenderNaam: string, peil: string, bestandsnaam: string, xlsx: Uint8Array) {
+  const logo = logoVoorMail();
+  const onderwerp = `Voorraad per partijcode (${peil})`;
+  const inhoud: MailInhoud = {
+    aanhef: "Hallo,",
+    regelsVoor: [
+      `Hierbij de actuele voorraad per partijcode van Van Beek & De Vreugd Kaas (peildatum ${peil}), als Excel in de bijlage.`,
+      `Verstuurd door ${afzenderNaam} via Cheese Stock Manager.`,
+    ],
+    logoUrl: logo.logoUrl,
+  };
+  const bijlagen = [
+    ...(logo.bijlagen ?? []),
+    {
+      naam: bestandsnaam,
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      base64: Buffer.from(xlsx).toString("base64"),
+      inline: false,
+    },
+  ];
+  await verstuurEmail(email, onderwerp, bouwMailTekst(inhoud), "Voorraadoverzicht", bouwMailHtml(inhoud), bijlagen);
+}

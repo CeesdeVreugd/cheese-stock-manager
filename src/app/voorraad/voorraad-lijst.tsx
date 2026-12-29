@@ -2,6 +2,7 @@
 
 import { fmtGetal, fmtDatumTijd } from "@/lib/format";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import QrScanner from "@/components/qr-scanner";
 
 type Box = {
@@ -225,12 +226,12 @@ export default function VoorraadLijst({
         >
           Scan QR
         </button>
-        <a
+        <Link
           href="/voorraad/excel"
           className="rounded-xl bg-green px-4 flex items-center text-sm font-semibold text-white whitespace-nowrap"
         >
           Excel
-        </a>
+        </Link>
       </div>
 
       <button

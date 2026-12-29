@@ -2,7 +2,7 @@
 
 import { fmtGetal, fmtDatumTijd } from "@/lib/format";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import ExcelDialoog from "./excel-dialoog";
 import QrScanner from "@/components/qr-scanner";
 
 type Box = {
@@ -130,11 +130,14 @@ export default function VoorraadLijst({
   boxen,
   beschikbaarPerBox = {},
   kanCorrigeren = false,
+  eigenEmail = "",
 }: {
   boxen: Box[];
   beschikbaarPerBox?: Record<number, number>;
   kanCorrigeren?: boolean;
+  eigenEmail?: string;
 }) {
+  const [excelOpen, setExcelOpen] = useState(false);
   const [correctieBox, setCorrectieBox] = useState<Box | null>(null);
   const [zoek, setZoek] = useState("");
   const [productafkomstFilter, setProductafkomstFilter] = useState("");
@@ -226,12 +229,13 @@ export default function VoorraadLijst({
         >
           Scan QR
         </button>
-        <Link
-          href="/voorraad/excel"
-          className="rounded-xl bg-green px-4 flex items-center text-sm font-semibold text-white whitespace-nowrap"
+        <button
+          type="button"
+          onClick={() => setExcelOpen(true)}
+          className="rounded-xl bg-green px-4 text-sm font-semibold text-white whitespace-nowrap"
         >
           Excel
-        </Link>
+        </button>
       </div>
 
       <button
@@ -466,6 +470,7 @@ export default function VoorraadLijst({
         </table>
         </div>
       )}
+      {excelOpen && <ExcelDialoog eigenEmail={eigenEmail} onSluit={() => setExcelOpen(false)} />}
       {correctieBox && <CorrectieDialoog box={correctieBox} onSluit={() => setCorrectieBox(null)} />}
     </div>
   );

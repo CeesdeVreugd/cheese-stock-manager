@@ -74,7 +74,7 @@ export default async function VoorraadPage() {
             </div>
           </div>
           <div className="px-5 pt-5 pb-6">
-            <VoorraadLijst boxen={boxen} beschikbaarPerBox={beschikbaarPerBox} kanCorrigeren={gebruiker.rol.canBeheer} />
+            <VoorraadLijst boxen={boxen} beschikbaarPerBox={beschikbaarPerBox} kanCorrigeren={gebruiker.rol.canBeheer} eigenEmail={gebruiker.email} />
           </div>
         </div>
 
@@ -100,7 +100,7 @@ export default async function VoorraadPage() {
               </div>
             </div>
           </div>
-          <VoorraadLijst boxen={boxen} beschikbaarPerBox={beschikbaarPerBox} kanCorrigeren={gebruiker.rol.canBeheer} />
+          <VoorraadLijst boxen={boxen} beschikbaarPerBox={beschikbaarPerBox} kanCorrigeren={gebruiker.rol.canBeheer} eigenEmail={gebruiker.email} />
         </div>
       </div>
     </OntgrendelGate>

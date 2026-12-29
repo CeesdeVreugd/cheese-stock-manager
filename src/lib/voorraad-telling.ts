@@ -52,7 +52,7 @@ export async function maakVoorraadExcel() {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Cheese Stock Manager";
   const ws = wb.addWorksheet(TELLING_TITEL);
-  [16, 26, 16, 14, 14, 14, 22].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  [16, 26, 16, 14, 14, 14].forEach((w, i) => (ws.getColumn(i + 1).width = w));
 
   const GROEN = "FF213B2B";
   ws.getCell("A1").value = TELLING_TITEL;
@@ -61,10 +61,10 @@ export async function maakVoorraadExcel() {
   ws.getCell("B2").value = fmtDatumTijd(nu);
   ws.getCell("A3").value = "Gegenereerd op:";
   ws.getCell("B3").value = fmtDatumTijd(nu);
-  ws.getCell("E1").value = BEDRIJF.naam;
-  ws.getCell("E1").font = { bold: true, color: { argb: GROEN } };
-  ws.getCell("E2").value = BEDRIJF.adres;
-  ws.getCell("E3").value = BEDRIJF.plaats;
+  ws.getCell("C1").value = BEDRIJF.naam;
+  ws.getCell("C1").font = { bold: true, color: { argb: GROEN } };
+  ws.getCell("C2").value = BEDRIJF.adres;
+  ws.getCell("C3").value = BEDRIJF.plaats;
   ws.getRow(1).height = 24;
   ws.getRow(2).height = 18;
   ws.getRow(3).height = 18;
@@ -75,14 +75,14 @@ export async function maakVoorraadExcel() {
     const hoog = png.readUInt32BE(20);
     const w = 52;
     const imageId = wb.addImage({ buffer: png as unknown as ExcelJS.Buffer, extension: "png" });
-    ws.addImage(imageId, { tl: { col: 6.3, row: 0.1 }, ext: { width: w, height: Math.round((hoog / breed) * w) } });
+    ws.addImage(imageId, { tl: { col: 5.2, row: 0.1 }, ext: { width: w, height: Math.round((hoog / breed) * w) } });
   } catch {
     /* geen logo: dan zonder */
   }
 
   const kopRij = 5;
   const kop = ws.getRow(kopRij);
-  ["Partijcode", "Productafkomst", "Model", "Aantal boxen", "Aantal kazen", "Totaal kg", "Geteld aantal kazen"].forEach((t, i) => {
+  ["Partijcode", "Productafkomst", "Model", "Aantal boxen", "Aantal kazen", "Totaal kg"].forEach((t, i) => {
     kop.getCell(i + 1).value = t;
   });
   kop.font = { bold: true };
@@ -95,8 +95,8 @@ export async function maakVoorraadExcel() {
 
   regels.forEach((r, i) => {
     const row = ws.getRow(kopRij + 1 + i);
-    row.values = [r.partijcode, r.productafkomst, r.model, r.boxen, r.kazen, r.kg, null];
-    for (let c = 1; c <= 7; c++) row.getCell(c).border = kader;
+    row.values = [r.partijcode, r.productafkomst, r.model, r.boxen, r.kazen, r.kg];
+    for (let c = 1; c <= 6; c++) row.getCell(c).border = kader;
   });
   const eerste = kopRij + 1;
   const laatste = kopRij + regels.length;
@@ -108,7 +108,7 @@ export async function maakVoorraadExcel() {
     totRij.getCell(6).value = { formula: `SUM(F${eerste}:F${laatste})`, result: totaal.kg };
   }
   totRij.font = { bold: true };
-  for (let c = 1; c <= 7; c++) {
+  for (let c = 1; c <= 6; c++) {
     totRij.getCell(c).border = kader;
     totRij.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFD700" } };
   }

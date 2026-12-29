@@ -6,8 +6,8 @@ import { fmtGetal } from "@/lib/format";
 
 type Regel = { partijcode: string; productafkomst: string; model: string; boxen: number; kazen: number; kg: number };
 
-const KOLOMMEN = ["A", "B", "C", "D", "E", "F", "G"];
-const KOPPEN = ["Partijcode", "Productafkomst", "Model", "Aantal boxen", "Aantal kazen", "Totaal kg", "Geteld aantal kazen"];
+const KOLOMMEN = ["A", "B", "C", "D", "E", "F"];
+const KOPPEN = ["Partijcode", "Productafkomst", "Model", "Aantal boxen", "Aantal kazen", "Totaal kg"];
 const RECHTS = [3, 4, 5]; // kolommen met getallen (0-gebaseerd)
 
 export default function ExcelViewer({
@@ -56,16 +56,16 @@ export default function ExcelViewer({
   // Dezelfde regels als in het Excel-bestand (rij 1-3 kop, rij 5 tabelkop, daarna de gegevens en het totaal).
   type Rij = { cellen: string[]; soort: "tekst" | "kop" | "data" | "totaal" | "leeg" };
   const rijen: Rij[] = [
-    { cellen: [titel, "", "", "", bedrijf.naam, "", ""], soort: "tekst" },
-    { cellen: ["Peildatum:", peil, "", "", bedrijf.adres, "", ""], soort: "tekst" },
-    { cellen: ["Gegenereerd op:", peil, "", "", bedrijf.plaats, "", ""], soort: "tekst" },
-    { cellen: ["", "", "", "", "", "", ""], soort: "leeg" },
+    { cellen: [titel, "", bedrijf.naam, "", "", ""], soort: "tekst" },
+    { cellen: ["Peildatum:", peil, bedrijf.adres, "", "", ""], soort: "tekst" },
+    { cellen: ["Gegenereerd op:", peil, bedrijf.plaats, "", "", ""], soort: "tekst" },
+    { cellen: ["", "", "", "", "", ""], soort: "leeg" },
     { cellen: KOPPEN, soort: "kop" },
     ...regels.map((r): Rij => ({
-      cellen: [r.partijcode, r.productafkomst, r.model, fmtGetal(r.boxen, 0), fmtGetal(r.kazen, 0), fmtGetal(r.kg, 1), ""],
+      cellen: [r.partijcode, r.productafkomst, r.model, fmtGetal(r.boxen, 0), fmtGetal(r.kazen, 0), fmtGetal(r.kg, 1)],
       soort: "data",
     })),
-    { cellen: ["Totaal", "", "", fmtGetal(totaal.boxen, 0), fmtGetal(totaal.kazen, 0), fmtGetal(totaal.kg, 1), ""], soort: "totaal" },
+    { cellen: ["Totaal", "", "", fmtGetal(totaal.boxen, 0), fmtGetal(totaal.kazen, 0), fmtGetal(totaal.kg, 1)], soort: "totaal" },
   ];
 
   const knop = "inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold disabled:opacity-40";
@@ -120,7 +120,7 @@ export default function ExcelViewer({
                         RECHTS.includes(j) && (r.soort === "data" || r.soort === "totaal" || r.soort === "kop") ? "text-right" : ""
                       } ${r.soort === "kop" || r.soort === "totaal" ? "bg-[#ffd700]" : ""} ${
                         i === 0 && j === 0 ? "font-serif text-base font-semibold text-green" : ""
-                      } ${i === 0 && j === 4 ? "font-semibold text-green" : ""}`}
+                      } ${i === 0 && j === 2 ? "font-semibold text-green" : ""}`}
                     >
                       {c}
                     </td>
@@ -130,7 +130,7 @@ export default function ExcelViewer({
               {regels.length === 0 && (
                 <tr>
                   <td className="border border-line bg-[#f1efe8]"></td>
-                  <td colSpan={7} className="border border-line py-4 text-center text-inkSoft">Geen voorraad.</td>
+                  <td colSpan={6} className="border border-line py-4 text-center text-inkSoft">Geen voorraad.</td>
                 </tr>
               )}
             </tbody>

@@ -226,7 +226,7 @@ export default function VoorraadLijst({
           Scan QR
         </button>
         <a
-          href="/api/voorraad/export"
+          href="/voorraad/excel"
           className="rounded-xl bg-green px-4 flex items-center text-sm font-semibold text-white whitespace-nowrap"
         >
           Excel

@@ -15,7 +15,7 @@ REM Dit script kopieert alles wat naast het script staat.
 setlocal
 
 set "DOEL=C:\1 Automatiserings projecten\VanBeekDeVreugdKaas\Cheesstockmanager\cheese-stock-manager"
-set "OMSCHRIJVING=Gewicht van een box corrigeren (Voorraad, beheerder): vanaf nu of terugwerkend, meegerekend in facturatie."
+set "OMSCHRIJVING=Voorraad: Excel-export per partijcode (aantal kazen en totaal kg) voor de voorraadtelling."
 
 REM ---- Veiligheidscontrole: staat dit script echt in de uitgepakte app-map? ----
 REM Zonder deze controle zou een zip die per ongeluk in bijvoorbeeld Downloads
